@@ -1,0 +1,53 @@
+from sqlalchemy import Column, Integer, String, Float, DateTime, Text, Boolean
+from sqlalchemy.sql import func
+from app.database import Base
+
+class MatchRequest(Base):
+    __tablename__ = "match_requests"
+    id = Column(Integer, primary_key=True, index=True)
+    learner_id = Column(Integer, nullable=False)
+    tutor_id = Column(Integer, nullable=False)
+    subject = Column(String, nullable=True)
+    match_type = Column(String, nullable=True)
+    compatibility_score = Column(Float, nullable=True)
+    status = Column(String, default="pending")
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class Session(Base):
+    __tablename__ = "sessions"
+    id = Column(Integer, primary_key=True, index=True)
+    learner_id = Column(Integer, nullable=False)
+    tutor_id = Column(Integer, nullable=False)
+    subject = Column(String, nullable=True)
+    scheduled_time = Column(DateTime, nullable=True)
+    format = Column(String, nullable=True)
+    status = Column(String, default="upcoming")
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class Payment(Base):
+    __tablename__ = "payments"
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(Integer, nullable=False)
+    tutor_id = Column(Integer, nullable=False)
+    learner_id = Column(Integer, nullable=False)
+    amount = Column(Float, nullable=False)
+    status = Column(String, default="pending")
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class Message(Base):
+    __tablename__ = "messages"
+    id = Column(Integer, primary_key=True, index=True)
+    sender_id = Column(Integer, nullable=False)
+    receiver_id = Column(Integer, nullable=False)
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class Material(Base):
+    __tablename__ = "materials"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, nullable=False)
+    filename = Column(String, nullable=False)
+    file_path = Column(String, nullable=False)
+    course = Column(String, nullable=True)
+    is_indexed = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
