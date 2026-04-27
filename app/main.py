@@ -9,7 +9,7 @@ app = FastAPI(title="PeerMatch API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:5174", "https://peermatch-two.vercel.app"],
+    allow_origins=["http://localhost:5173", "http://localhost:5174", "https://peermatch-two.vercel.app", "https://web-production-55669.up.railway.app"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
