@@ -130,6 +130,35 @@ def update_profile(
     db.commit()
     return {"message": "Profile updated successfully"}
 
+@router.get("/profile-status")
+def get_profile_status(
+    user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    # These are the fields the ML engine needs
+    required = [
+        user.department,
+        user.year,
+        user.courses,
+        user.learning_style,
+        user.study_pace,
+        user.session_format,
+        user.availability
+    ]
+    filled = sum(1 for f in required if f)
+    is_complete = filled >= 4  # at least 4 of 7 fields filled
+
+    return {
+        "isComplete": is_complete,
+        "filledFields": filled,
+        "totalFields": len(required),
+        "completionPct": round((filled / len(required)) * 100)
+    }
+
 from app.models.session import Session as SessionModel
 from datetime import datetime
 
