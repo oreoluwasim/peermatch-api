@@ -63,6 +63,29 @@ def get_materials(
     materials = db.query(Material).filter(Material.user_id == user_id).all()
     return {"materials": [{"id": m.id, "filename": m.filename, "status": "indexed" if m.is_indexed else "processing"} for m in materials]}
 
+@router.delete("/materials/{material_id}")
+def delete_material(
+    material_id: int,
+    user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+):
+    material = db.query(Material).filter(
+        Material.id == material_id,
+        Material.user_id == user_id
+    ).first()
+    if not material:
+        raise HTTPException(status_code=404, detail="Material not found")
+
+    # Delete file from disk
+    if os.path.exists(material.file_path):
+        os.remove(material.file_path)
+
+    # Delete from database
+    db.delete(material)
+    db.commit()
+
+    return {"message": "Material deleted", "id": material_id}
+
 @router.post("/query")
 def query_ai(
     body: QueryRequest,
