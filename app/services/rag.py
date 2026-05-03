@@ -2,19 +2,17 @@ import os
 from langchain_community.document_loaders import PyPDFLoader, TextLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_chroma import Chroma
-from langchain_ollama import OllamaEmbeddings, ChatOllama
+from langchain_google_genai import GoogleGenerativeAIEmbeddings, ChatGoogleGenerativeAI
 from dotenv import load_dotenv
-
 load_dotenv()
 
 CHROMA_DIR = "./chroma_store"
-OLLAMA_BASE = "http://localhost:11434"
-OLLAMA_MODEL = "llama3.2"
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 
 def get_embeddings():
-    return OllamaEmbeddings(
-        base_url=OLLAMA_BASE,
-        model=OLLAMA_MODEL
+    return GoogleGenerativeAIEmbeddings(
+        model="models/embedding-001",
+        google_api_key=GEMINI_API_KEY
     )
 
 def index_document(file_path: str, user_id: int, file_id: int):
@@ -59,9 +57,9 @@ def query_documents(question: str, user_id: int) -> dict:
             os.path.basename(d.metadata.get("source", "uploaded notes"))
             for d in docs
         ]))
-        llm = ChatOllama(
-            base_url=OLLAMA_BASE,
-            model=OLLAMA_MODEL,
+        llm = ChatGoogleGenerativeAI(
+            model="gemini-1.5-flash",
+            google_api_key=GEMINI_API_KEY,
             temperature=0.3
         )
         messages = [
@@ -76,6 +74,6 @@ def query_documents(question: str, user_id: int) -> dict:
     except Exception as e:
         print(f"RAG error: {e}")
         return {
-            "answer": "I am having trouble processing your query right now. Please make sure Ollama is running and you have uploaded some materials.",
+            "answer": "I am having trouble processing your query right now. Please try again.",
             "sources": []
         }
