@@ -13,7 +13,8 @@ bearer = HTTPBearer()
 SECRET_KEY = os.getenv("SECRET_KEY", "secret")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
 PAYSTACK_SECRET = os.getenv("PAYSTACK_SECRET_KEY", "")
-
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")  # add this
+print(f"FRONTEND_URL loaded: {FRONTEND_URL}")  # add this
 def get_current_user_id(creds: HTTPAuthorizationCredentials = Depends(bearer)):
     try:
         payload = jwt.decode(creds.credentials, SECRET_KEY, algorithms=[ALGORITHM])
@@ -58,7 +59,7 @@ async def initialize_payment(
                     "learner_id": user_id,
                     "tutor_id": session.tutor_id
                 },
-                "callback_url": f"{os.getenv('FRONTEND_URL', 'http://localhost:5173')}/payment/verify"
+                "callback_url": f"{FRONTEND_URL}/payment/verify"
             }
         )
 
