@@ -58,7 +58,7 @@ async def initialize_payment(
                     "learner_id": user_id,
                     "tutor_id": session.tutor_id
                 },
-                "callback_url": f"{os.getenv('FRONTEND_URL', 'https://peermatch-ac7q.vercel.app')}/payment/verify"
+                "callback_url": f"{os.getenv('FRONTEND_URL', 'http://localhost:5173')}/payment/verify"
             }
         )
 
