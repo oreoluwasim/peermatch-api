@@ -11,7 +11,7 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 
 def get_embeddings():
     return GoogleGenerativeAIEmbeddings(
-        model="models/embedding-001",
+        model="models/gemini-embedding-001",
         google_api_key=GEMINI_API_KEY
     )
 
@@ -33,8 +33,11 @@ def index_document(file_path: str, user_id: int, file_id: int):
             persist_directory=CHROMA_DIR
         )
         vectorstore.add_documents(chunks)
+        print(f"Successfully indexed {len(chunks)} chunks for user {user_id}")
         return True
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         print(f"Indexing error: {e}")
         return False
 
@@ -58,7 +61,7 @@ def query_documents(question: str, user_id: int) -> dict:
             for d in docs
         ]))
         llm = ChatGoogleGenerativeAI(
-            model="gemini-1.5-flash",
+            model="gemini-2.5-flash",
             google_api_key=GEMINI_API_KEY,
             temperature=0.3
         )
@@ -72,6 +75,8 @@ def query_documents(question: str, user_id: int) -> dict:
             "sources": sources
         }
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         print(f"RAG error: {e}")
         return {
             "answer": "I am having trouble processing your query right now. Please try again.",

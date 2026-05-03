@@ -36,6 +36,7 @@ async def upload_material(
     file_path = os.path.join(UPLOAD_DIR, f"{user_id}_{file.filename}")
     with open(file_path, "wb") as f:
         shutil.copyfileobj(file.file, f)
+
     material = Material(
         user_id=user_id,
         filename=file.filename,
@@ -45,13 +46,19 @@ async def upload_material(
     db.add(material)
     db.commit()
     db.refresh(material)
+
     indexed = index_document(file_path, user_id, material.id)
+    print(f"Indexing result for {file.filename}: {indexed}")
+
     if indexed:
         material.is_indexed = True
         db.commit()
+        db.refresh(material)
+
     return {
         "id": material.id,
         "filename": material.filename,
+        "is_indexed": material.is_indexed,
         "status": "indexed" if indexed else "failed"
     }
 
@@ -61,7 +68,17 @@ def get_materials(
     db: Session = Depends(get_db)
 ):
     materials = db.query(Material).filter(Material.user_id == user_id).all()
-    return {"materials": [{"id": m.id, "filename": m.filename, "status": "indexed" if m.is_indexed else "processing"} for m in materials]}
+    return {"materials": [
+        {
+            "id": m.id,
+            "filename": m.filename,
+            "is_indexed": m.is_indexed,
+            "course": m.course,
+            "created_at": str(m.created_at) if m.created_at else None,
+            "status": "indexed" if m.is_indexed else "processing"
+        }
+        for m in materials
+    ]}
 
 @router.delete("/materials/{material_id}")
 def delete_material(
@@ -75,15 +92,10 @@ def delete_material(
     ).first()
     if not material:
         raise HTTPException(status_code=404, detail="Material not found")
-
-    # Delete file from disk
     if os.path.exists(material.file_path):
         os.remove(material.file_path)
-
-    # Delete from database
     db.delete(material)
     db.commit()
-
     return {"message": "Material deleted", "id": material_id}
 
 @router.post("/query")
