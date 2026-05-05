@@ -42,6 +42,45 @@ def get_tutor_dashboard(
         Payment.status == "paid"
     ).all()
     earnings = sum(p.amount for p in total_earned)
+
+    # Incoming match requests
+    incoming = db.query(MatchRequest).filter(
+        MatchRequest.tutor_id == user_id,
+        MatchRequest.status == "pending"
+    ).limit(3).all()
+
+    request_details = []
+    for r in incoming:
+        learner = db.query(User).filter(User.id == r.learner_id).first()
+        if learner:
+            request_details.append({
+                "id": r.id,
+                "name": f"{learner.first_name} {learner.last_name}",
+                "initials": f"{learner.first_name[0]}{learner.last_name[0]}".upper(),
+                "subject": r.subject,
+                "type": r.match_type,
+                "score": r.compatibility_score
+            })
+
+    # Upcoming sessions
+    upcoming = db.query(SessionModel).filter(
+        SessionModel.tutor_id == user_id,
+        SessionModel.status == "upcoming"
+    ).order_by(SessionModel.scheduled_time).limit(3).all()
+
+    session_details = []
+    for s in upcoming:
+        learner = db.query(User).filter(User.id == s.learner_id).first()
+        session_details.append({
+            "id": s.id,
+            "learnerName": f"{learner.first_name} {learner.last_name}" if learner else "Unknown",
+            "subject": s.subject,
+            "date": s.scheduled_time.strftime("%b %d") if s.scheduled_time else "—",
+            "time": s.scheduled_time.strftime("%I:%M %p").lstrip("0") if s.scheduled_time else "—",
+            "format": s.format,
+            "status": s.status
+        })
+
     return {
         "user": {
             "id": user.id,
@@ -55,7 +94,9 @@ def get_tutor_dashboard(
             "pendingRequests": pending_requests,
             "rating": 4.8,
             "acceptanceRate": 91
-        }
+        },
+        "requests": request_details,
+        "upcomingSessions": session_details
     }
 
 @router.get("/sessions")
