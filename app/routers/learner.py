@@ -158,6 +158,81 @@ def get_profile_status(
         "totalFields": len(required),
         "completionPct": round((filled / len(required)) * 100)
     }
+class ProfileEditRequest(BaseModel):
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    department: Optional[str] = None
+    year: Optional[str] = None
+    gpa: Optional[float] = None
+    learning_style: Optional[str] = None
+    study_pace: Optional[str] = None
+    session_format: Optional[str] = None
+    availability: Optional[List[str]] = None
+    courses: Optional[List[str]] = None
+
+@router.get("/profile/full")
+def get_full_profile(
+    user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {
+        "id": user.id,
+        "firstName": user.first_name,
+        "lastName": user.last_name,
+        "email": user.email,
+        "role": user.role,
+        "department": user.department or "",
+        "year": user.year or "",
+        "gpa": user.gpa or "",
+        "learningStyle": user.learning_style or "",
+        "studyPace": user.study_pace or "",
+        "sessionFormat": user.session_format or "",
+        "availability": json.loads(user.availability) if user.availability else [],
+        "courses": json.loads(user.courses) if user.courses else []
+    }
+
+@router.put("/profile/edit")
+def edit_profile(
+    body: ProfileEditRequest,
+    user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if body.first_name is not None: user.first_name = body.first_name
+    if body.last_name is not None: user.last_name = body.last_name
+    if body.department is not None: user.department = body.department
+    if body.year is not None: user.year = body.year
+    if body.gpa is not None: user.gpa = body.gpa
+    if body.learning_style is not None: user.learning_style = body.learning_style
+    if body.study_pace is not None: user.study_pace = body.study_pace
+    if body.session_format is not None: user.session_format = body.session_format
+    if body.availability is not None: user.availability = json.dumps(body.availability)
+    if body.courses is not None: user.courses = json.dumps(body.courses)
+    db.commit()
+    db.refresh(user)
+    return {
+        "message": "Profile updated",
+        "user": {
+            "id": user.id,
+            "firstName": user.first_name,
+            "lastName": user.last_name,
+            "email": user.email,
+            "role": user.role,
+            "department": user.department or "",
+            "year": user.year or "",
+            "gpa": user.gpa or "",
+            "learningStyle": user.learning_style or "",
+            "studyPace": user.study_pace or "",
+            "sessionFormat": user.session_format or "",
+            "availability": json.loads(user.availability) if user.availability else [],
+            "courses": json.loads(user.courses) if user.courses else []
+        }
+    }
 
 from app.models.session import Session as SessionModel
 from datetime import datetime
