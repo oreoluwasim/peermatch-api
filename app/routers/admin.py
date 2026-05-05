@@ -30,11 +30,12 @@ def get_admin_user(
 @router.post("/verifications")
 async def submit_verification(
     subjects: str = Form(...),
+    declaration: str = Form(...),
     file: UploadFile = File(...),
+    file2: UploadFile = File(None),
     creds: HTTPAuthorizationCredentials = Depends(bearer),
     db: Session = Depends(get_db)
 ):
-    # Decode JWT to get the submitting tutor's user_id
     try:
         payload = jwt.decode(creds.credentials, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = int(payload.get("sub"))
@@ -45,16 +46,6 @@ async def submit_verification(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    # Save uploaded file to local uploads folder
-    uploads_dir = "uploads"
-    os.makedirs(uploads_dir, exist_ok=True)
-    ext = file.filename.split(".")[-1]
-    filename = f"{uuid.uuid4()}.{ext}"
-    filepath = os.path.join(uploads_dir, filename)
-    with open(filepath, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-
-    # Check if a pending verification already exists for this user
     existing = db.query(TutorVerification).filter(
         TutorVerification.user_id == user_id,
         TutorVerification.status == "pending"
@@ -62,11 +53,31 @@ async def submit_verification(
     if existing:
         raise HTTPException(status_code=400, detail="You already have a pending verification")
 
-    # Create the verification record
+    uploads_dir = "uploads"
+    os.makedirs(uploads_dir, exist_ok=True)
+
+    # Save primary file (transcript)
+    ext1 = file.filename.split(".")[-1]
+    filename1 = f"{uuid.uuid4()}.{ext1}"
+    filepath1 = os.path.join(uploads_dir, filename1)
+    with open(filepath1, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    # Save optional second file (recommendation letter)
+    filepath2 = None
+    if file2 and file2.filename:
+        ext2 = file2.filename.split(".")[-1]
+        filename2 = f"{uuid.uuid4()}.{ext2}"
+        filepath2 = os.path.join(uploads_dir, filename2)
+        with open(filepath2, "wb") as buffer:
+            shutil.copyfileobj(file2.file, buffer)
+
     verification = TutorVerification(
         user_id=user_id,
         subjects=subjects,
-        credential_file=filepath,
+        declaration=declaration,
+        credential_file=filepath1,
+        credential_file_2=filepath2,
         status="pending"
     )
     db.add(verification)

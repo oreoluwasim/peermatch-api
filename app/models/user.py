@@ -29,6 +29,8 @@ class TutorVerification(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, nullable=False)
     credential_file = Column(String, nullable=True)
+    credential_file_2 = Column(String, nullable=True)   
+    declaration = Column(Text, nullable=True)     
     subjects = Column(Text, nullable=True)
     status = Column(String, default="pending")
     submitted_at = Column(DateTime(timezone=True), server_default=func.now())
