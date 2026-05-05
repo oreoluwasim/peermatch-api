@@ -51,3 +51,16 @@ class Material(Base):
     course = Column(String, nullable=True)
     is_indexed = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class Dispute(Base):
+    __tablename__ = "disputes"
+    id = Column(Integer, primary_key=True, index=True)
+    filed_by = Column(Integer, nullable=False)       # user_id of filer
+    learner_id = Column(Integer, nullable=False)
+    tutor_id = Column(Integer, nullable=False)
+    dispute_type = Column(String, nullable=False)    # No-show, Payment, Conduct, Other
+    description = Column(Text, nullable=False)
+    status = Column(String, default="open")          # open, resolved
+    resolution_note = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    resolved_at = Column(DateTime(timezone=True), nullable=True)

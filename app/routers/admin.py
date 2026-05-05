@@ -5,7 +5,7 @@ from jose import jwt, JWTError
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from app.database import get_db
 from app.models.user import User, TutorVerification
-from app.models.session import MatchRequest, Session as SessionModel
+from app.models.session import MatchRequest, Session as SessionModel, Dispute
 import shutil, uuid, os
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -107,7 +107,7 @@ def admin_dashboard(
         "stats": {
             "totalUsers": total_users,
             "pendingVerifications": pending_verifications,
-            "openDisputes": 0,
+            "openDisputes": db.query(Dispute).filter(Dispute.status == "open").count(),
             "systemUptime": "99.4%",
             "totalSessions": total_sessions,
             "totalMatches": total_matches,
