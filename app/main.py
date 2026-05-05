@@ -1,3 +1,4 @@
+import sqlite3
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
@@ -5,11 +6,33 @@ from app.routers import auth, learner, tutor, match, ai, admin, messages, paymen
 
 Base.metadata.create_all(bind=engine)
 
+def run_migrations():
+    try:
+        conn = sqlite3.connect("peermatch.db")
+        cursor = conn.cursor()
+        existing = [row[1] for row in cursor.execute("PRAGMA table_info(tutor_verifications)")]
+        if "credential_file_2" not in existing:
+            cursor.execute("ALTER TABLE tutor_verifications ADD COLUMN credential_file_2 TEXT")
+        if "declaration" not in existing:
+            cursor.execute("ALTER TABLE tutor_verifications ADD COLUMN declaration TEXT")
+        conn.commit()
+        conn.close()
+    except Exception as e:
+        print(f"Migration warning: {e}")
+
+run_migrations()
+
 app = FastAPI(title="PeerMatch API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:5174", "https://peermatch-two.vercel.app", "https://peermatch-ac7q.vercel.app", "https://web-production-55669.up.railway.app"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "https://peermatch-two.vercel.app",
+        "https://peermatch-ac7q.vercel.app",
+        "https://web-production-55669.up.railway.app"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
