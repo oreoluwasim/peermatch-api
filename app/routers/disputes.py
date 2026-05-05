@@ -37,9 +37,10 @@ def get_admin_user(
         raise HTTPException(status_code=401, detail="Invalid token")
 
 class FileDisputeRequest(BaseModel):
-    tutor_id: int
+    against_user_id: int        # tutor_id if learner filing, learner_id if tutor filing
     dispute_type: str
     description: str
+    session_id: Optional[int] = None
 
 class ResolveDisputeRequest(BaseModel):
     resolution_note: Optional[str] = ""
@@ -54,10 +55,23 @@ def file_dispute(
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
+
+    against = db.query(User).filter(User.id == body.against_user_id).first()
+    if not against:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    # Determine learner_id and tutor_id based on who is filing
+    if user.role == "learner":
+        learner_id = user_id
+        tutor_id = body.against_user_id
+    else:
+        learner_id = body.against_user_id
+        tutor_id = user_id
+
     dispute = Dispute(
         filed_by=user_id,
-        learner_id=user_id,
-        tutor_id=body.tutor_id,
+        learner_id=learner_id,
+        tutor_id=tutor_id,
         dispute_type=body.dispute_type,
         description=body.description,
         status="open"
@@ -116,16 +130,24 @@ def get_my_disputes(
     user_id: int = Depends(get_current_user_id),
     db: Session = Depends(get_db)
 ):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    # Return disputes filed by this user regardless of role
     disputes = db.query(Dispute).filter(
-        Dispute.learner_id == user_id
+        Dispute.filed_by == user_id
     ).order_by(Dispute.created_at.desc()).all()
+
     result = []
     for d in disputes:
+        learner = db.query(User).filter(User.id == d.learner_id).first()
         tutor = db.query(User).filter(User.id == d.tutor_id).first()
+        other = tutor if user.role == "learner" else learner
         result.append({
             "id": d.id,
             "type": d.dispute_type,
-            "tutor": f"{tutor.first_name} {tutor.last_name}" if tutor else "Unknown",
+            "against": f"{other.first_name} {other.last_name}" if other else "Unknown",
             "description": d.description,
             "status": d.status,
             "filedAt": d.created_at.strftime("%b %d, %Y") if d.created_at else "—"

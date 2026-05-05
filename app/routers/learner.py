@@ -280,6 +280,7 @@ def get_sessions(
         tutor = db.query(User).filter(User.id == s.tutor_id).first()
         result.append({
             "id": s.id,
+            "tutorId": s.tutor_id,
             "tutorName": f"{tutor.first_name} {tutor.last_name}" if tutor else "Unknown",
             "subject": s.subject,
             "scheduledTime": str(s.scheduled_time),

@@ -129,6 +129,7 @@ def get_tutor_sessions(
 
         result.append({
             "id": s.id,
+            "learnerId": s.learner_id,
             "name": name,
             "initials": initials,
             "course": s.subject or "General",
