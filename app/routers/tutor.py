@@ -3,11 +3,12 @@ from sqlalchemy.orm import Session
 from jose import jwt, JWTError
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from app.database import get_db
-from app.models.user import User, TutorVerification
+from app.models.user import User
 from app.models.session import MatchRequest, Session as SessionModel, Payment
 from pydantic import BaseModel
 from typing import Optional, List
 import os
+import json
 
 router = APIRouter(prefix="/tutor", tags=["tutor"])
 bearer = HTTPBearer()
@@ -208,3 +209,71 @@ def get_tutor_learners(
         })
 
     return {"learners": result}
+
+
+
+class TutorProfileEditRequest(BaseModel):
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    department: Optional[str] = None
+    year: Optional[str] = None
+    session_format: Optional[str] = None
+    availability: Optional[List[str]] = None
+    expertise: Optional[List[str]] = None
+
+@router.get("/profile/full")
+def get_tutor_full_profile(
+    user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {
+        "id": user.id,
+        "firstName": user.first_name,
+        "lastName": user.last_name,
+        "email": user.email,
+        "role": user.role,
+        "isVerifiedTutor": user.is_verified_tutor,
+        "department": user.department or "",
+        "year": user.year or "",
+        "sessionFormat": user.session_format or "",
+        "availability": json.loads(user.availability) if user.availability else [],
+        "expertise": json.loads(user.expertise) if user.expertise else []
+    }
+
+@router.put("/profile/edit")
+def edit_tutor_profile(
+    body: TutorProfileEditRequest,
+    user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if body.first_name is not None: user.first_name = body.first_name
+    if body.last_name is not None: user.last_name = body.last_name
+    if body.department is not None: user.department = body.department
+    if body.year is not None: user.year = body.year
+    if body.session_format is not None: user.session_format = body.session_format
+    if body.availability is not None: user.availability = json.dumps(body.availability)
+    if body.expertise is not None: user.expertise = json.dumps(body.expertise)
+    db.commit()
+    db.refresh(user)
+    return {
+        "message": "Profile updated",
+        "user": {
+            "id": user.id,
+            "firstName": user.first_name,
+            "lastName": user.last_name,
+            "email": user.email,
+            "role": user.role,
+            "isVerifiedTutor": user.is_verified_tutor,
+            "department": user.department or "",
+            "year": user.year or "",
+            "sessionFormat": user.session_format or "",
+            "availability": json.loads(user.availability) if user.availability else [],
+            "expertise": json.loads(user.expertise) if user.expertise else []
+        }
+    }
