@@ -175,10 +175,27 @@ def get_pending_verifications(
             "user_id": v.user_id,
             "name": f"{user.first_name} {user.last_name}" if user else "Unknown",
             "subjects": v.subjects,
+            "declaration": v.declaration or "",
             "status": v.status,
             "submittedAt": str(v.submitted_at)
         })
-    return {"verifications": result}
+
+    # Also return all currently verified tutors for the revoke panel
+    verified_tutors = db.query(User).filter(
+        User.role == "tutor",
+        User.is_verified_tutor == True
+    ).all()
+    verified = [
+        {
+            "id": u.id,
+            "name": f"{u.first_name} {u.last_name}",
+            "department": u.department or "—",
+            "email": u.email
+        }
+        for u in verified_tutors
+    ]
+
+    return {"verifications": result, "verifiedTutors": verified}
 
 @router.put("/verifications/{verification_id}/approve")
 def approve_tutor(
@@ -199,6 +216,24 @@ def approve_tutor(
             user.is_verified_tutor = True
     db.commit()
     return {"message": f"Tutor {verification.status}"}
+
+@router.put("/users/{user_id}/revoke-verification")
+def revoke_verification(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_admin_user)
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    user.is_verified_tutor = False
+    # Also reset any approved verification records so they can resubmit
+    db.query(TutorVerification).filter(
+        TutorVerification.user_id == user_id,
+        TutorVerification.status == "approved"
+    ).update({"status": "revoked"})
+    db.commit()
+    return {"message": "Verification revoked", "userId": user_id}
 
 @router.get("/stats")
 def get_system_stats(
