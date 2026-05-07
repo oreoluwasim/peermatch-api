@@ -35,7 +35,7 @@ def get_matches(
         MatchRequest.learner_id == user_id,
         MatchRequest.status.in_(["pending", "accepted"])
     ).all()
-    already_requested_ids = {r.tutor_id for r in existing_requests}
+    already_requested_ids = {r.tutor_id: r.status for r in existing_requests}
 
     # Get ranked tutors
     tutor_matches = get_ranked_matches(user_id, db)
