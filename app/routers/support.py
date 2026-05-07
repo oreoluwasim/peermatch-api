@@ -50,21 +50,26 @@ def send_support_message(
     user_id: int = Depends(get_current_user_id),
     db: Session = Depends(get_db)
 ):
-    # Find or create open conversation for this user
-    conversation = db.query(SupportConversation).filter(
-        SupportConversation.user_id == user_id,
-        SupportConversation.status.in_(["open", "escalated"])
+    # Check if existing conversation is resolved
+    existing = db.query(SupportConversation).filter(
+        SupportConversation.user_id == user_id
     ).order_by(SupportConversation.created_at.desc()).first()
 
-    if not conversation:
-        conversation = SupportConversation(
+    if existing and existing.status == "resolved":
+        # Start a fresh conversation instead
+        existing = None
+
+    if not existing:
+        existing = SupportConversation(
             user_id=user_id,
             status="open",
             dispute_id=body.dispute_id
         )
-        db.add(conversation)
+        db.add(existing)
         db.commit()
-        db.refresh(conversation)
+        db.refresh(existing)
+
+    conversation = existing
 
     # Save user message
     user_msg = SupportMessage(
@@ -79,7 +84,6 @@ def send_support_message(
     history = db.query(SupportMessage).filter(
         SupportMessage.conversation_id == conversation.id
     ).order_by(SupportMessage.created_at).all()
-
     history_list = [{"sender": m.sender, "content": m.content} for m in history]
 
     # Get AI response
@@ -93,7 +97,6 @@ def send_support_message(
     )
     db.add(ai_msg)
 
-    # Escalate if needed
     if ai_result["escalate"] and conversation.status == "open":
         conversation.status = "escalated"
 
@@ -254,5 +257,13 @@ def admin_resolve_conversation(
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
     conversation.status = "resolved"
+
+    # Add automated closing message visible to the user
+    closing_msg = SupportMessage(
+        conversation_id=conversation_id,
+        sender="ai",
+        content="Your support conversation has been marked as resolved by the admin team. I hope your issue was addressed! If you have any other questions or need further help, feel free to start a new conversation."
+    )
+    db.add(closing_msg)
     db.commit()
     return {"message": "Conversation resolved"}
