@@ -30,17 +30,25 @@ def get_matches(
     user_id: int = Depends(get_current_user_id),
     db: Session = Depends(get_db)
 ):
+    # Get existing pending requests from this user
+    existing_requests = db.query(MatchRequest).filter(
+        MatchRequest.learner_id == user_id,
+        MatchRequest.status == "pending"
+    ).all()
+    already_requested_ids = {r.tutor_id for r in existing_requests}
+
     # Get ranked tutors
     tutor_matches = get_ranked_matches(user_id, db)
     for m in tutor_matches:
         m["match_type"] = "tutoring"
+        m["already_requested"] = m["tutor_id"] in already_requested_ids
 
-    # Get ranked study partners (other learners)
+    # Get ranked study partners
     partner_matches = get_ranked_study_partners(user_id, db)
+    for m in partner_matches:
+        m["already_requested"] = m["tutor_id"] in already_requested_ids
 
-    # Combine — tutors first, then study partners
     all_matches = tutor_matches + partner_matches
-
     return {"matches": all_matches, "total": len(all_matches)}
 
 @router.post("/request/{tutor_id}")
