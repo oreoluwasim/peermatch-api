@@ -4,7 +4,7 @@ from jose import jwt, JWTError
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from app.database import get_db
 from app.models.session import MatchRequest
-from app.services.matching import get_ranked_matches
+from app.services.matching import get_ranked_matches, get_ranked_study_partners
 from pydantic import BaseModel
 from typing import Optional
 import os
@@ -30,8 +30,18 @@ def get_matches(
     user_id: int = Depends(get_current_user_id),
     db: Session = Depends(get_db)
 ):
-    matches = get_ranked_matches(user_id, db)
-    return {"matches": matches, "total": len(matches)}
+    # Get ranked tutors
+    tutor_matches = get_ranked_matches(user_id, db)
+    for m in tutor_matches:
+        m["match_type"] = "tutoring"
+
+    # Get ranked study partners (other learners)
+    partner_matches = get_ranked_study_partners(user_id, db)
+
+    # Combine — tutors first, then study partners
+    all_matches = tutor_matches + partner_matches
+
+    return {"matches": all_matches, "total": len(all_matches)}
 
 @router.post("/request/{tutor_id}")
 def request_match(
@@ -47,6 +57,7 @@ def request_match(
     ).first()
     if existing:
         raise HTTPException(status_code=400, detail="Match request already sent")
+
     match = MatchRequest(
         learner_id=user_id,
         tutor_id=tutor_id,
@@ -88,7 +99,6 @@ def get_incoming_requests(
                 "status": r.status,
                 "createdAt": str(r.created_at) if hasattr(r, 'created_at') else ""
             })
-
     return {"requests": result}
 
 @router.put("/request/{match_id}/respond")

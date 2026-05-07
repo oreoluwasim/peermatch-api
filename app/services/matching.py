@@ -86,3 +86,34 @@ def get_ranked_matches(learner_id: int, db: Session, top_k: int = 10):
         })
     scored.sort(key=lambda x: x["compatibility_score"], reverse=True)
     return scored[:top_k]
+
+def get_ranked_study_partners(learner_id: int, db: Session, top_k: int = 10):
+    learner = db.query(User).filter(User.id == learner_id).first()
+    if not learner:
+        return []
+
+    # Find other learners with at least some profile data
+    candidates = db.query(User).filter(
+        User.role == "learner",
+        User.is_active == True,
+        User.id != learner_id,
+        User.department != None
+    ).all()
+
+    scored = []
+    for candidate in candidates:
+        score = compute_compatibility(learner, candidate)
+        scored.append({
+            "tutor_id": candidate.id,  # keeping field name for frontend compatibility
+            "name": f"{candidate.first_name} {candidate.last_name}",
+            "initials": f"{candidate.first_name[0]}{candidate.last_name[0]}",
+            "department": candidate.department,
+            "year": candidate.year,
+            "expertise": candidate.courses,  # learners have courses not expertise
+            "compatibility_score": score,
+            "learning_style": candidate.learning_style,
+            "match_type": "study_partner"
+        })
+
+    scored.sort(key=lambda x: x["compatibility_score"], reverse=True)
+    return scored[:top_k]
