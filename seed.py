@@ -22,7 +22,7 @@ db.commit()
 
 print("Creating users...")
 users = [
-    # Learners (indices 0-3)
+    # Learners — indices 0-3
     User(first_name="Oreoluwa", last_name="Sim-Afe", email="o.simafe@nileuniversity.edu.ng",
          student_id="20220269", hashed_password=h("password123"), role="learner",
          department="Computer Science", year="Year 4", gpa=3.8,
@@ -55,7 +55,7 @@ users = [
          courses=json.dumps(["Linear Algebra","Calculus","Statistics"]),
          is_active=True),
 
-    # Tutors (indices 4-8)
+    # Tutors — indices 4-8
     User(first_name="Amara", last_name="Kalu", email="a.kalu@nileuniversity.edu.ng",
          student_id="20210134", hashed_password=h("password123"), role="tutor",
          department="Computer Science", year="Year 4", gpa=4.5,
@@ -107,7 +107,7 @@ db.commit()
 for u in users: db.refresh(u)
 print(f"Created {len(users)} users")
 
-# Correct indices — learners 0-3, tutors 4-8
+# Named references — correct indices
 learner  = users[0]  # Oreoluwa
 learner2 = users[1]  # Chisom
 learner3 = users[2]  # Kelvin
@@ -129,19 +129,19 @@ print("Creating match requests...")
 matches = [
     # Oreoluwa's tutor matches
     MatchRequest(learner_id=learner.id, tutor_id=tutor1.id, subject="Data Structures",
-                 match_type="tutoring", compatibility_score=94.0, status="accepted"),
+                 match_type="tutoring", compatibility_score=None, status="accepted"),
     MatchRequest(learner_id=learner.id, tutor_id=tutor2.id, subject="Algorithms",
-                 match_type="tutoring", compatibility_score=88.0, status="accepted"),
+                 match_type="tutoring", compatibility_score=None, status="accepted"),
     MatchRequest(learner_id=learner.id, tutor_id=tutor3.id, subject="Linear Algebra",
-                 match_type="tutoring", compatibility_score=76.0, status="pending"),
+                 match_type="tutoring", compatibility_score=None, status="pending"),
     MatchRequest(learner_id=learner.id, tutor_id=tutor4.id, subject="Operating Systems",
-                 match_type="tutoring", compatibility_score=71.0, status="pending"),
-    # Oreoluwa's study partner match with Chisom
+                 match_type="tutoring", compatibility_score=None, status="pending"),
+    # Oreoluwa → Chisom study partner
     MatchRequest(learner_id=learner.id, tutor_id=learner2.id, subject="Data Structures",
-                 match_type="study_partner", compatibility_score=91.0, status="accepted"),
-    # Chisom's study partner match with Kelvin
+                 match_type="study_partner", compatibility_score=None, status="accepted"),
+    # Chisom → Kelvin study partner
     MatchRequest(learner_id=learner2.id, tutor_id=learner3.id, subject="Algorithms",
-                 match_type="study_partner", compatibility_score=85.0, status="accepted"),
+                 match_type="study_partner", compatibility_score=None, status="accepted"),
 ]
 for m in matches: db.add(m)
 db.commit()
@@ -188,7 +188,6 @@ messages = [
             content="Great session today!"),
     Message(sender_id=tutor3.id, receiver_id=learner.id,
             content="Thanks for the session!"),
-    # Learner-to-learner messages
     Message(sender_id=learner.id, receiver_id=learner2.id,
             content="Hey Chisom! Looking forward to studying together."),
     Message(sender_id=learner2.id, receiver_id=learner.id,
@@ -199,10 +198,10 @@ db.commit()
 
 db.close()
 print("✓ Database seeded successfully!")
-print(f"  Learner:          o.simafe@nileuniversity.edu.ng / password123")
-print(f"  Learner2:         c.obi@nileuniversity.edu.ng / password123")
-print(f"  Learner3:         k.eze@nileuniversity.edu.ng / password123")
-print(f"  Learner4:         n.adeleke@nileuniversity.edu.ng / password123")
-print(f"  Tutor (verified): a.kalu@nileuniversity.edu.ng / password123")
+print(f"  Learner:            o.simafe@nileuniversity.edu.ng / password123")
+print(f"  Learner2:           c.obi@nileuniversity.edu.ng / password123")
+print(f"  Learner3:           k.eze@nileuniversity.edu.ng / password123")
+print(f"  Learner4:           n.adeleke@nileuniversity.edu.ng / password123")
+print(f"  Tutor (verified):   a.kalu@nileuniversity.edu.ng / password123")
 print(f"  Tutor (unverified): e.okafor@nileuniversity.edu.ng / password123")
-print(f"  Admin:            admin@nileuniversity.edu.ng / admin123")
+print(f"  Admin:              admin@nileuniversity.edu.ng / admin123")

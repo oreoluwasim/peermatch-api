@@ -5,6 +5,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from app.database import get_db
 from app.models.user import User
 from app.models.session import MatchRequest, Session as SessionModel
+from app.services.matching import compute_compatibility
 from pydantic import BaseModel
 from typing import Optional, List
 import json, os
@@ -31,6 +32,24 @@ class ProfileUpdate(BaseModel):
     availability: Optional[List[str]] = None
     courses: Optional[List[str]] = None
 
+class ProfileEditRequest(BaseModel):
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    department: Optional[str] = None
+    year: Optional[str] = None
+    gpa: Optional[float] = None
+    learning_style: Optional[str] = None
+    study_pace: Optional[str] = None
+    session_format: Optional[str] = None
+    availability: Optional[List[str]] = None
+    courses: Optional[List[str]] = None
+
+class BookSessionRequest(BaseModel):
+    tutor_id: int
+    subject: Optional[str] = None
+    scheduled_time: str
+    format: str
+
 @router.get("/dashboard")
 def get_dashboard(
     user_id: int = Depends(get_current_user_id),
@@ -40,15 +59,30 @@ def get_dashboard(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    active_matches = db.query(MatchRequest).filter(
+    # Matches where this user sent the request
+    sent_matches = db.query(MatchRequest).filter(
         MatchRequest.learner_id == user_id,
         MatchRequest.status == "accepted"
     ).all()
 
-    pending_count = db.query(MatchRequest).filter(
+    # Matches where this user received a study partner request
+    received_matches = db.query(MatchRequest).filter(
+        MatchRequest.tutor_id == user_id,
+        MatchRequest.match_type == "study_partner",
+        MatchRequest.status == "accepted"
+    ).all()
+
+    # Pending count — both directions
+    pending_sent = db.query(MatchRequest).filter(
         MatchRequest.learner_id == user_id,
         MatchRequest.status == "pending"
     ).count()
+    pending_received = db.query(MatchRequest).filter(
+        MatchRequest.tutor_id == user_id,
+        MatchRequest.match_type == "study_partner",
+        MatchRequest.status == "pending"
+    ).count()
+    pending_count = pending_sent + pending_received
 
     sessions_completed = db.query(SessionModel).filter(
         SessionModel.learner_id == user_id,
@@ -61,16 +95,34 @@ def get_dashboard(
     ).limit(3).all()
 
     match_details = []
-    for m in active_matches:
-        tutor = db.query(User).filter(User.id == m.tutor_id).first()
-        if tutor:
+
+    # Sent matches — other user is tutor_id
+    for m in sent_matches:
+        other = db.query(User).filter(User.id == m.tutor_id).first()
+        if other:
+            live_score = compute_compatibility(user, other)
             match_details.append({
                 "id": m.id,
-                "name": f"{tutor.first_name} {tutor.last_name}",
-                "initials": f"{tutor.first_name[0]}{tutor.last_name[0]}",
+                "name": f"{other.first_name} {other.last_name}",
+                "initials": f"{other.first_name[0]}{other.last_name[0]}",
                 "subject": m.subject,
                 "type": m.match_type,
-                "compatibilityScore": m.compatibility_score,
+                "compatibilityScore": live_score,
+                "status": m.status
+            })
+
+    # Received study partner matches — other user is learner_id
+    for m in received_matches:
+        other = db.query(User).filter(User.id == m.learner_id).first()
+        if other:
+            live_score = compute_compatibility(user, other)
+            match_details.append({
+                "id": m.id,
+                "name": f"{other.first_name} {other.last_name}",
+                "initials": f"{other.first_name[0]}{other.last_name[0]}",
+                "subject": m.subject,
+                "type": m.match_type,
+                "compatibilityScore": live_score,
                 "status": m.status
             })
 
@@ -100,7 +152,7 @@ def get_dashboard(
             "role": user.role
         },
         "stats": {
-            "activeMatches": len(active_matches),
+            "activeMatches": len(match_details),
             "sessionsCompleted": sessions_completed,
             "aiQueries": 0,
             "avgScore": avg_score
@@ -138,37 +190,19 @@ def get_profile_status(
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-
-    # These are the fields the ML engine needs
     required = [
-        user.department,
-        user.year,
-        user.courses,
-        user.learning_style,
-        user.study_pace,
-        user.session_format,
-        user.availability
+        user.department, user.year, user.courses,
+        user.learning_style, user.study_pace,
+        user.session_format, user.availability
     ]
     filled = sum(1 for f in required if f)
-    is_complete = filled >= 4  # at least 4 of 7 fields filled
-
+    is_complete = filled >= 4
     return {
         "isComplete": is_complete,
         "filledFields": filled,
         "totalFields": len(required),
         "completionPct": round((filled / len(required)) * 100)
     }
-class ProfileEditRequest(BaseModel):
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
-    department: Optional[str] = None
-    year: Optional[str] = None
-    gpa: Optional[float] = None
-    learning_style: Optional[str] = None
-    study_pace: Optional[str] = None
-    session_format: Optional[str] = None
-    availability: Optional[List[str]] = None
-    courses: Optional[List[str]] = None
 
 @router.get("/profile/full")
 def get_full_profile(
@@ -234,14 +268,7 @@ def edit_profile(
         }
     }
 
-from app.models.session import Session as SessionModel
 from datetime import datetime
-
-class BookSessionRequest(BaseModel):
-    tutor_id: int
-    subject: Optional[str] = None
-    scheduled_time: str
-    format: str
 
 @router.post("/sessions/book")
 def book_session(
