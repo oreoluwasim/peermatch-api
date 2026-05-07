@@ -33,7 +33,7 @@ def get_matches(
     # Get existing pending requests from this user
     existing_requests = db.query(MatchRequest).filter(
         MatchRequest.learner_id == user_id,
-        MatchRequest.status == "pending"
+        MatchRequest.status.in_(["pending", "accepted"])
     ).all()
     already_requested_ids = {r.tutor_id for r in existing_requests}
 
@@ -41,12 +41,16 @@ def get_matches(
     tutor_matches = get_ranked_matches(user_id, db)
     for m in tutor_matches:
         m["match_type"] = "tutoring"
-        m["already_requested"] = m["tutor_id"] in already_requested_ids
+        status = already_requested_ids.get(m["tutor_id"])
+        m["already_requested"] = status is not None
+        m["request_status"] = status  # "pending", "accepted", or None
 
     # Get ranked study partners
     partner_matches = get_ranked_study_partners(user_id, db)
     for m in partner_matches:
-        m["already_requested"] = m["tutor_id"] in already_requested_ids
+        status = already_requested_ids.get(m["tutor_id"])
+        m["already_requested"] = status is not None
+        m["request_status"] = status
 
     all_matches = tutor_matches + partner_matches
     return {"matches": all_matches, "total": len(all_matches)}
