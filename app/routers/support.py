@@ -113,8 +113,7 @@ def get_my_conversation(
     db: Session = Depends(get_db)
 ):
     conversation = db.query(SupportConversation).filter(
-        SupportConversation.user_id == user_id,
-        SupportConversation.status.in_(["open", "escalated"])
+        SupportConversation.user_id == user_id
     ).order_by(SupportConversation.created_at.desc()).first()
 
     if not conversation:
