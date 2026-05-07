@@ -114,3 +114,34 @@ def respond_to_match(
     match.status = "accepted" if action == "accept" else "declined"
     db.commit()
     return {"message": f"Match {match.status}"}
+
+@router.get("/requests/incoming-learner")
+def get_incoming_learner_requests(
+    user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+):
+    from app.models.user import User
+    # Find study partner requests sent TO this learner
+    requests = db.query(MatchRequest).filter(
+        MatchRequest.tutor_id == user_id,
+        MatchRequest.match_type == "study_partner",
+        MatchRequest.status == "pending"
+    ).all()
+
+    result = []
+    for r in requests:
+        sender = db.query(User).filter(User.id == r.learner_id).first()
+        if sender:
+            result.append({
+                "id": r.id,
+                "learner_id": r.learner_id,
+                "name": f"{sender.first_name} {sender.last_name}",
+                "initials": f"{sender.first_name[0]}{sender.last_name[0]}".upper(),
+                "subject": r.subject or "Study session",
+                "match_type": r.match_type,
+                "department": sender.department or "—",
+                "year": sender.year or "—",
+                "status": r.status,
+                "createdAt": str(r.created_at) if hasattr(r, 'created_at') else ""
+            })
+    return {"requests": result}
