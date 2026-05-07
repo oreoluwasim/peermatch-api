@@ -2,7 +2,7 @@ import sqlite3
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
-from app.routers import auth, learner, tutor, match, ai, admin, messages, payments, disputes
+from app.routers import auth, learner, tutor, match, ai, admin, messages, payments, disputes, support
 
 Base.metadata.create_all(bind=engine)
 
@@ -33,6 +33,28 @@ def run_migrations():
                 resolved_at DATETIME
             )
         """)
+        # support_conversations table
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS support_conversations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                status TEXT DEFAULT 'open',
+                dispute_id INTEGER,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        # support_messages table
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS support_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                conversation_id INTEGER NOT NULL,
+                sender TEXT NOT NULL,
+                content TEXT NOT NULL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        """) 
 
         conn.commit()
         conn.close()
@@ -66,6 +88,7 @@ app.include_router(admin.router)
 app.include_router(messages.router)
 app.include_router(payments.router)
 app.include_router(disputes.router)
+app.include_router(support.router)
 
 @app.get("/")
 def root():

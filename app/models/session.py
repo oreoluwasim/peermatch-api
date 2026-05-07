@@ -64,3 +64,20 @@ class Dispute(Base):
     resolution_note = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     resolved_at = Column(DateTime(timezone=True), nullable=True)
+
+class SupportConversation(Base):
+    __tablename__ = "support_conversations"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, nullable=False)
+    status = Column(String, default="open")        # open, escalated, resolved
+    dispute_id = Column(Integer, nullable=True)    # set if opened from disputes page
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+class SupportMessage(Base):
+    __tablename__ = "support_messages"
+    id = Column(Integer, primary_key=True, index=True)
+    conversation_id = Column(Integer, nullable=False)
+    sender = Column(String, nullable=False)        # "user", "ai", "admin"
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
