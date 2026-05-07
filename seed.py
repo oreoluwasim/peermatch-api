@@ -22,6 +22,7 @@ db.commit()
 
 print("Creating users...")
 users = [
+    # Learners (indices 0-3)
     User(first_name="Oreoluwa", last_name="Sim-Afe", email="o.simafe@nileuniversity.edu.ng",
          student_id="20220269", hashed_password=h("password123"), role="learner",
          department="Computer Science", year="Year 4", gpa=3.8,
@@ -30,7 +31,7 @@ users = [
          courses=json.dumps(["Data Structures","Algorithms","Operating Systems"]),
          is_active=True),
 
-   User(first_name="Chisom", last_name="Obi", email="c.obi@nileuniversity.edu.ng",
+    User(first_name="Chisom", last_name="Obi", email="c.obi@nileuniversity.edu.ng",
          student_id="20220310", hashed_password=h("password123"), role="learner",
          department="Computer Science", year="Year 4", gpa=3.6,
          learning_style="Reading / Writing", study_pace="Balanced", session_format="Online",
@@ -38,7 +39,7 @@ users = [
          courses=json.dumps(["Data Structures","Algorithms","Databases"]),
          is_active=True),
 
-   User(first_name="Kelvin", last_name="Eze", email="k.eze@nileuniversity.edu.ng",
+    User(first_name="Kelvin", last_name="Eze", email="k.eze@nileuniversity.edu.ng",
          student_id="20220445", hashed_password=h("password123"), role="learner",
          department="Computer Science", year="Year 3", gpa=3.4,
          learning_style="Visual", study_pace="Fast-paced", session_format="Online",
@@ -52,8 +53,9 @@ users = [
          learning_style="Visual", study_pace="Slow & thorough", session_format="In-person",
          availability=json.dumps(["Mon PM","Wed AM","Thu AM","Sat AM"]),
          courses=json.dumps(["Linear Algebra","Calculus","Statistics"]),
-         is_active=True),    
+         is_active=True),
 
+    # Tutors (indices 4-8)
     User(first_name="Amara", last_name="Kalu", email="a.kalu@nileuniversity.edu.ng",
          student_id="20210134", hashed_password=h("password123"), role="tutor",
          department="Computer Science", year="Year 4", gpa=4.5,
@@ -105,30 +107,41 @@ db.commit()
 for u in users: db.refresh(u)
 print(f"Created {len(users)} users")
 
-learner = users[0]
-tutor1 = users[1]
-tutor2 = users[2]
-tutor3 = users[3]
-tutor4 = users[4]
-tutor5 = users[5]
+# Correct indices — learners 0-3, tutors 4-8
+learner  = users[0]  # Oreoluwa
+learner2 = users[1]  # Chisom
+learner3 = users[2]  # Kelvin
+learner4 = users[3]  # Ngozi
+tutor1   = users[4]  # Amara Kalu
+tutor2   = users[5]  # Tunde Nwosu
+tutor3   = users[6]  # Fatima Musa
+tutor4   = users[7]  # Bello Ibrahim
+tutor5   = users[8]  # Emeka Okafor (unverified)
 
 print("Creating verifications...")
 verifications = [
-    TutorVerification(user_id=tutor5.id, subjects=json.dumps(["Algorithms","Python"]), status="pending"),
+    TutorVerification(user_id=tutor5.id, subjects="Algorithms,Python", status="pending"),
 ]
 for v in verifications: db.add(v)
 db.commit()
 
 print("Creating match requests...")
 matches = [
+    # Oreoluwa's tutor matches
     MatchRequest(learner_id=learner.id, tutor_id=tutor1.id, subject="Data Structures",
                  match_type="tutoring", compatibility_score=94.0, status="accepted"),
     MatchRequest(learner_id=learner.id, tutor_id=tutor2.id, subject="Algorithms",
-                 match_type="study_partner", compatibility_score=88.0, status="accepted"),
+                 match_type="tutoring", compatibility_score=88.0, status="accepted"),
     MatchRequest(learner_id=learner.id, tutor_id=tutor3.id, subject="Linear Algebra",
                  match_type="tutoring", compatibility_score=76.0, status="pending"),
     MatchRequest(learner_id=learner.id, tutor_id=tutor4.id, subject="Operating Systems",
                  match_type="tutoring", compatibility_score=71.0, status="pending"),
+    # Oreoluwa's study partner match with Chisom
+    MatchRequest(learner_id=learner.id, tutor_id=learner2.id, subject="Data Structures",
+                 match_type="study_partner", compatibility_score=91.0, status="accepted"),
+    # Chisom's study partner match with Kelvin
+    MatchRequest(learner_id=learner2.id, tutor_id=learner3.id, subject="Algorithms",
+                 match_type="study_partner", compatibility_score=85.0, status="accepted"),
 ]
 for m in matches: db.add(m)
 db.commit()
@@ -163,18 +176,33 @@ db.commit()
 
 print("Creating messages...")
 messages = [
-    Message(sender_id=tutor1.id, receiver_id=learner.id, content="Hey! Ready for today's session?"),
-    Message(sender_id=learner.id, receiver_id=tutor1.id, content="Yes! See you at 4pm"),
-    Message(sender_id=tutor1.id, receiver_id=learner.id, content="See you at 4pm today!"),
-    Message(sender_id=tutor2.id, receiver_id=learner.id, content="Can we reschedule Friday?"),
-    Message(sender_id=learner.id, receiver_id=tutor3.id, content="Great session today!"),
-    Message(sender_id=tutor3.id, receiver_id=learner.id, content="Thanks for the session!"),
+    Message(sender_id=tutor1.id, receiver_id=learner.id,
+            content="Hey! Ready for today's session?"),
+    Message(sender_id=learner.id, receiver_id=tutor1.id,
+            content="Yes! See you at 4pm"),
+    Message(sender_id=tutor1.id, receiver_id=learner.id,
+            content="See you at 4pm today!"),
+    Message(sender_id=tutor2.id, receiver_id=learner.id,
+            content="Can we reschedule Friday?"),
+    Message(sender_id=learner.id, receiver_id=tutor3.id,
+            content="Great session today!"),
+    Message(sender_id=tutor3.id, receiver_id=learner.id,
+            content="Thanks for the session!"),
+    # Learner-to-learner messages
+    Message(sender_id=learner.id, receiver_id=learner2.id,
+            content="Hey Chisom! Looking forward to studying together."),
+    Message(sender_id=learner2.id, receiver_id=learner.id,
+            content="Same here! Shall we start with Data Structures?"),
 ]
 for m in messages: db.add(m)
 db.commit()
 
 db.close()
 print("✓ Database seeded successfully!")
-print(f"  Learner: o.simafe@nileuniversity.edu.ng / password123")
-print(f"  Tutor:   a.kalu@nileuniversity.edu.ng / password123")
-print(f"  Admin test via /admin endpoints")
+print(f"  Learner:          o.simafe@nileuniversity.edu.ng / password123")
+print(f"  Learner2:         c.obi@nileuniversity.edu.ng / password123")
+print(f"  Learner3:         k.eze@nileuniversity.edu.ng / password123")
+print(f"  Learner4:         n.adeleke@nileuniversity.edu.ng / password123")
+print(f"  Tutor (verified): a.kalu@nileuniversity.edu.ng / password123")
+print(f"  Tutor (unverified): e.okafor@nileuniversity.edu.ng / password123")
+print(f"  Admin:            admin@nileuniversity.edu.ng / admin123")
