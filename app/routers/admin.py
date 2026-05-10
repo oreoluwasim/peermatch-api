@@ -176,9 +176,11 @@ def get_pending_verifications(
             "name": f"{user.first_name} {user.last_name}" if user else "Unknown",
             "subjects": v.subjects,
             "declaration": v.declaration or "",
+            "credential_file": v.credential_file or "",
+            "credential_file_2": v.credential_file_2 or "",
             "status": v.status,
             "submittedAt": str(v.submitted_at)
-        })
+})
 
     # Also return all currently verified tutors for the revoke panel
     verified_tutors = db.query(User).filter(
