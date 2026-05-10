@@ -133,7 +133,7 @@ matches = [
     MatchRequest(learner_id=learner.id, tutor_id=tutor2.id, subject="Algorithms",
                  match_type="tutoring", compatibility_score=None, status="accepted"),
     MatchRequest(learner_id=learner.id, tutor_id=tutor3.id, subject="Linear Algebra",
-                 match_type="tutoring", compatibility_score=None, status="pending"),
+                 match_type="tutoring", compatibility_score=None, status="accepted"),
     MatchRequest(learner_id=learner.id, tutor_id=tutor4.id, subject="Operating Systems",
                  match_type="tutoring", compatibility_score=None, status="pending"),
     # Oreoluwa → Chisom study partner
