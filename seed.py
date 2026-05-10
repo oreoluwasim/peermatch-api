@@ -125,7 +125,14 @@ tutor5   = users[8]  # Emeka Okafor (unverified)
 
 print("Creating verifications...")
 verifications = [
-    TutorVerification(user_id=tutor5.id, subjects="Algorithms,Python", status="pending"),
+    TutorVerification(
+        user_id=tutor5.id,
+        subjects="Algorithms,Python",
+        declaration="I have consistently performed well in Algorithms and Python coursework, achieving a GPA of 3.9. I have informally helped peers debug code and understand algorithm complexity. I am confident I can provide structured, effective tutoring sessions in these areas.",
+        credential_file="uploads/emeka_okafor_transcript.pdf",
+        credential_file_2=None,
+        status="pending"
+    ),
 ]
 for v in verifications: db.add(v)
 db.commit()
