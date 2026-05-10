@@ -4,7 +4,7 @@ from jose import jwt, JWTError
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from app.database import get_db
 from app.models.user import User
-from app.models.session import Message
+from app.models.session import Message, MatchRequest
 from pydantic import BaseModel
 import os
 
@@ -99,6 +99,17 @@ def send_message(
     if not receiver:
         raise HTTPException(status_code=404, detail="Receiver not found")
 
+    # Check they have an accepted match in either direction
+    match = db.query(MatchRequest).filter(
+        MatchRequest.status == "accepted",
+    ).filter(
+        ((MatchRequest.learner_id == user_id) & (MatchRequest.tutor_id == body.receiver_id)) |
+        ((MatchRequest.learner_id == body.receiver_id) & (MatchRequest.tutor_id == user_id))
+    ).first()
+
+    if not match:
+        raise HTTPException(status_code=403, detail="You can only message matched peers")
+
     message = Message(
         sender_id=user_id,
         receiver_id=body.receiver_id,
@@ -107,7 +118,6 @@ def send_message(
     db.add(message)
     db.commit()
     db.refresh(message)
-
     return {
         "id": message.id,
         "from": "me",

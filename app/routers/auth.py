@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from passlib.context import CryptContext
-from jose import jwt
+from jose import jwt, JWTError
 from datetime import datetime, timedelta
 from pydantic import BaseModel
 from typing import Optional
@@ -10,9 +11,8 @@ from app.models.user import User
 import os
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-
+bearer = HTTPBearer()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
 SECRET_KEY = os.getenv("SECRET_KEY", "secret")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
 EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 10080))
@@ -80,7 +80,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
             "lastName": user.last_name,
             "email": user.email,
             "role": user.role,
-            "isVerifiedTutor": user.is_verified_tutor 
+            "isVerifiedTutor": user.is_verified_tutor
         }
     }
 
@@ -98,6 +98,26 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
             "lastName": user.last_name,
             "email": user.email,
             "role": user.role,
-            "isVerifiedTutor": user.is_verified_tutor 
+            "isVerifiedTutor": user.is_verified_tutor
         }
+    }
+
+@router.get("/user/{user_id}")
+def get_user_by_id(
+    user_id: int,
+    db: Session = Depends(get_db),
+    creds: HTTPAuthorizationCredentials = Depends(bearer)
+):
+    try:
+        jwt.decode(creds.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {
+        "id": user.id,
+        "first_name": user.first_name,
+        "last_name": user.last_name,
+        "role": user.role
     }
