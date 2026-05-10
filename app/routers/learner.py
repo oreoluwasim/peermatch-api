@@ -293,6 +293,54 @@ def book_session(
     db.refresh(session)
     return {"message": "Session booked", "session_id": session.id}
 
+@router.get("/sessions/book-options")
+def get_book_options(
+    user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    sent = db.query(MatchRequest).filter(
+        MatchRequest.learner_id == user_id,
+        MatchRequest.status == "accepted"
+    ).all()
+
+    received = db.query(MatchRequest).filter(
+        MatchRequest.tutor_id == user_id,
+        MatchRequest.match_type == "study_partner",
+        MatchRequest.status == "accepted"
+    ).all()
+
+    results = []
+
+    for m in sent:
+        peer = db.query(User).filter(User.id == m.tutor_id).first()
+        if peer:
+            results.append({
+                "id": peer.id,
+                "name": f"{peer.first_name} {peer.last_name}",
+                "role": peer.role,
+                "match_type": m.match_type,
+                "expertise": getattr(peer, "expertise", None),
+                "courses": peer.courses or None,
+            })
+
+    for m in received:
+        peer = db.query(User).filter(User.id == m.learner_id).first()
+        if peer:
+            results.append({
+                "id": peer.id,
+                "name": f"{peer.first_name} {peer.last_name}",
+                "role": peer.role,
+                "match_type": m.match_type,
+                "expertise": getattr(peer, "expertise", None),
+                "courses": peer.courses or None,
+            })
+
+    return results
+
 @router.get("/sessions")
 def get_sessions(
     user_id: int = Depends(get_current_user_id),
