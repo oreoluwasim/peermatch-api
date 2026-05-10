@@ -100,6 +100,11 @@ users = [
          courses=json.dumps(["Algorithms","Data Structures","Python"]),
          expertise=json.dumps(["Algorithms","Python"]),
          is_verified_tutor=False, is_active=True),
+
+   # Admin — index 9
+    User(first_name="Admin", last_name="PeerMatch", email="admin@nileuniversity.edu.ng",
+         student_id="00000001", hashed_password=h("admin123"), role="admin",
+         is_active=True),
 ]
 
 for u in users: db.add(u)
